@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maze Generator & Solver</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="style.css" rel="stylesheet">
+
+  <!-- Tailwind 配置 -->
+  <script>
+    // 等待Tailwind CSS加载完成后再配置
+    document.addEventListener('DOMContentLoaded', () => {
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: '#3B82F6',
+              secondary: '#10B981',
+              accent: '#F59E0B',
+              dark: '#1E293B',
+              light: '#F8FAFC'
+            },
+            fontFamily: {
+              inter: ['Inter', 'system-ui', 'sans-serif'],
+            },
+          },
+        }
+      }
+    });
+  </script>
+</head>
+<body class="font-inter bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen flex flex-col">
+  <!-- 顶部导航栏 -->
+  <header class="bg-white shadow-md py-4 px-6 md:px-12 sticky top-0 z-10">
+    <div class="container mx-auto flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <i class="fa fa-puzzle-piece text-primary text-2xl"></i>
+        <h1 class="text-xl md:text-2xl font-bold text-dark">Maze Explorer</h1>
+      </div>
+      <nav class="hidden md:flex space-x-6">
+        <a href="#" class="text-dark hover:text-primary transition-colors">Home</a>
+        <a href="#" class="text-dark hover:text-primary transition-colors">About</a>
+        <a href="#" class="text-dark hover:text-primary transition-colors">Contact</a>
+      </nav>
+      <button id="mobile-menu-btn" class="md:hidden text-dark text-xl">
+        <i class="fa fa-bars"></i>
+      </button>
+    </div>
+    <!-- 移动端菜单 -->
+    <div id="mobile-menu" class="hidden md:hidden mt-4 bg-white shadow-lg absolute w-full">
+      <div class="container mx-auto py-2 px-4 space-y-3">
+        <a href="#" class="block py-2 text-dark hover:text-primary transition-colors">Home</a>
+        <a href="#" class="block py-2 text-dark hover:text-primary transition-colors">About</a>
+        <a href="#" class="block py-2 text-dark hover:text-primary transition-colors">Contact</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-grow container mx-auto px-4 py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <!-- 控制面板 -->
+      <div class="lg:col-span-1 bg-white rounded-xl shadow-md p-6 order-2 lg:order-1">
+        <h2 class="text-lg font-semibold text-dark mb-4 flex items-center">
+          <i class="fa fa-sliders text-primary mr-2"></i> Controls
+        </h2>
+      
+        <div class="space-y-6">
+          <!-- 迷宫参数设置 -->
+          <div>
+            <h3 class="text-sm font-medium text-slate-600 mb-3">Maze Parameters</h3>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1" for="maze-size">Size</label>
+                <div class="flex items-center space-x-2">
+                  <select id="maze-size" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                    <option value="5">Small (5x5)</option>
+                    <option value="10" selected>Medium (10x10)</option>
+                    <option value="15">Large (15x15)</option>
+                    <option value="20">XL (20x20)</option>
+                  </select>
+                  <span class="text-xs text-slate-500">cells</span>
+                </div>
+              </div>
+            
+              <div>
+                <label class="block text-xs text-slate-500 mb-1" for="maze-difficulty">Difficulty</label>
+                <div class="flex items-center space-x-2">
+                  <select id="maze-difficulty" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                    <option value="10">Easy</option>
+                    <option value="20" selected>Normal</option>
+                    <option value="30">Hard</option>
+                  </select>
+                  <span class="text-xs text-slate-500">randomness%</span>
+                </div>
+              </div>
+              
+              <div>
+                <label class="block text-xs text-slate-500 mb-1" for="obstacle-density">Obstacle Density</label>
+                <div class="flex items-center space-x-2">
+                  <select id="obstacle-density" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                    <option value="5">Low (5%)</option>
+                    <option value="10" selected>Medium (10%)</option>
+                    <option value="15">High (15%)</option>
+                    <option value="20">Very High (20%)</option>
+                    <option value="25">Extreme (25%)</option>
+                    <option value="30">Insane (30%)</option>
+                  </select>
+                  <span class="text-xs text-slate-500">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        
+          <!-- 控制按钮 -->
+          <div>
+            <h3 class="text-sm font-medium text-slate-600 mb-3">Actions</h3>
+            <button id="generate-maze" class="w-full bg-primary hover:bg-primary/90 text-white py-2 rounded-lg btn-hover flex items-center justify-center">
+              <i class="fa fa-refresh mr-2"></i> Generate Maze
+            </button>
+            <button id="solve-maze" class="w-full bg-dark hover:bg-dark/90 text-white py-2 rounded-lg btn-hover flex items-center justify-center mt-2">
+              <i class="fa fa-play-circle mr-2"></i> Solve Maze
+            </button>
+            <button id="reset-maze" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 py-2 rounded-lg btn-hover flex items-center justify-center mt-2">
+              <i class="fa fa-undo mr-2"></i> Reset
+            </button>
+          </div>
+        
+          <!-- 游戏状态 -->
+          <div class="bg-slate-50 rounded-lg p-4">
+            <h3 class="text-sm font-medium text-slate-600 mb-3">Game Status</h3>
+            <div class="space-y-2">
+              <div class="flex justify-between items-center text-sm">
+                <span class="text-slate-600">Moves:</span>
+                <span id="move-count" class="font-semibold">0</span>
+              </div>
+              <div class="flex justify-between items-center text-sm">
+                <span class="text-slate-600">Time:</span>
+                <span id="time-count" class="font-semibold">00:00</span>
+              </div>
+              <div id="game-message" class="text-xs text-slate-600 italic text-center mt-3 h-6 flex items-center justify-center">
+                Ready to play!
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    
+      <!-- 迷宫游戏区 -->
+      <div class="lg:col-span-3 order-1 lg:order-2">
+        <div class="bg-white rounded-xl shadow-md p-6 flex flex-col items-center">
+          <div class="w-full max-w-4xl mx-auto">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-xl font-semibold text-dark flex items-center">
+                <i class="fa fa-gamepad text-primary mr-2"></i> Maze Challenge
+              </h2>
+              <div class="flex space-x-3">
+                <button id="theme-toggle" class="p-2 rounded-full hover:bg-slate-100 transition-colors">
+                  <i class="fa fa-moon-o text-slate-600"></i>
+                </button>
+                <button id="help-btn" class="p-2 rounded-full hover:bg-slate-100 transition-colors">
+                  <i class="fa fa-question-circle text-slate-600"></i>
+                </button>
+              </div>
+            </div>
+          
+            <!-- 迷宫容器 -->
+            <div id="maze-container" class="flex justify-center items-center my-6">
+              <!-- 迷宫将通过JS动态生成 -->
+            </div>
+          
+            <!-- 控制提示 -->
+            <div class="text-sm text-slate-500 mt-4 text-center">
+              <p>Use arrow keys to move the player or <span class="font-medium">WASD</span></p>
+              <p class="mt-1">Collect the star to complete the maze!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-dark text-white py-6 px-4">
+    <div class="container mx-auto text-center">
+      <p class="text-sm text-slate-400">© 2023 Maze Explorer | Created with HTML, CSS and JavaScript</p>
+    </div>
+  </footer>
+
+  <!-- 帮助模态框 -->
+  <div id="help-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl max-w-md w-full mx-4 p-6 shadow-xl transform transition-all">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-dark">How to Play</h3>
+        <button id="close-help" class="text-slate-400 hover:text-slate-600">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-700">
+        <p><i class="fa fa-info-circle text-primary mr-2"></i> Generate a maze with the settings provided</p>
+        <p><i class="fa fa-arrow-up text-secondary mr-2"></i> Use arrow keys or WASD to control the player</p>
+        <p><i class="fa fa-flag text-accent mr-2"></i> Reach the star to complete the maze</p>
+        <p><i class="fa fa-trophy text-yellow-500 mr-2"></i> Try to complete in the fewest moves and shortest time!</p>
+      </div>
+      <div class="mt-6 flex justify-end">
+        <button id="got-it-help" class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg btn-hover">
+          Got it!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
